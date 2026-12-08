@@ -8,10 +8,12 @@ HTML=Path(__file__).with_name('index.html').read_bytes()
 LOCK=threading.Lock(); attempts=0; CREDIT_FILE=Path(os.environ.get("CREDIT_FILE",str(Path(__file__).with_name("search_usage.txt")))); searches=int(CREDIT_FILE.read_text()) if CREDIT_FILE.exists() else 0
 class Handler(BaseHTTPRequestHandler):
  def reply(self,status,data,kind='application/json'):
-  self.send_response(status);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data)
+  self.send_response(status);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();
+  if self.command != "HEAD": self.wfile.write(data)
  def js(self,status,obj): self.reply(status,json.dumps(obj).encode())
+ def do_HEAD(self): self.do_GET()
  def do_GET(self):
-  if self.path=='/': self.reply(200,HTML,'text/html; charset=utf-8')
+  if self.path.split('?')[0] in ('/', '/index.html'): self.reply(200,HTML,'text/html; charset=utf-8')
   else: self.js(404,{'error':'Not found'})
  def do_POST(self):
   global attempts, searches
